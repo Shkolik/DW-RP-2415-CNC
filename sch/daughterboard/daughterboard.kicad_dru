@@ -1,0 +1,12 @@
+(version 1)
+(rule "milled: minimum track width 0.25 mm"
+	(constraint track_width (min 0.25mm))
+	(condition "A.Type == 'Track'"))
+(rule "milled: minimum clearance 0.25 mm"
+	(constraint clearance (min 0.25mm)))
+(rule "jlc: minimum annular ring 0.13 mm"
+	(constraint annular_width (min 0.13mm)))
+(rule "milled: copper to board edge 0.5 mm"
+	(constraint edge_clearance (min 0.5mm)))
+(rule "milled: holes 0.5 mm apart"
+	(constraint hole_to_hole (min 0.5mm)))

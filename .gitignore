@@ -1,0 +1,14 @@
+# KiCad local save history / per-user state (not project sources)
+.history/
+*.kicad_prl
+*.lck
+*-backups/
+_autosave-*
+
+# FreeCAD local backups
+*.FCBak
+
+# OS junk
+Thumbs.db
+Desktop.ini
+.DS_Store

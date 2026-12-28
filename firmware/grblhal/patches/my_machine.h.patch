@@ -1,0 +1,98 @@
+diff --git a/src/my_machine.h b/src/my_machine.h
+--- a/src/my_machine.h
++++ b/src/my_machine.h
+@@ -27,7 +27,7 @@
+ //#define BOARD_E5XMCS_T41
+ //#define BOARD_GRBLHAL2000
+ //#define BOARD_T40X101
+-//#define BOARD_T41U5XBB
++#define BOARD_T41U5XBB
+ //#define BOARD_T41U5XBB_SS // For a modified T41U5XBB board, allows spindle sync to be enabled.
+ //#define BOARD_T41BB5X_PRO
+ //#define BOARD_MY_MACHINE // Add my_machine_map.h before enabling this!
+@@ -55,8 +55,8 @@
+ #ifndef USB_SERIAL_CDC
+ #define USB_SERIAL_CDC          2 // 1 for Arduino class library and 2 for PJRC C library. Comment out or set to 0 to use UART communication.
+ #endif
+-//#define USB_SERIAL_WAIT         1 // Wait for USB connection before starting grblHAL.
+-//#define BAUD_RATE 		 115200 // UART baud rate
++#define USB_SERIAL_WAIT         1 // Wait for USB connection before starting grblHAL.
++#define BAUD_RATE 		 115200 // UART baud rate
+ //#define BLUETOOTH_ENABLE        2 // Set to 2 for HC-05 module. Requires and claims one auxiliary input pin.
+ // Spindle selection:
+ // Up to four specific spindle drivers can be instantiated at a time
+@@ -72,16 +72,20 @@
+ // **********************
+ //#define MODBUS_ENABLE           1 // Set to 1 for auto direction, 2 for direction signal on auxiliary output pin.
+ //#define WEBUI_ENABLE            3 // Enable ESP3D-WEBUI plugin along with networking and SD card plugins.
+-//#define ETHERNET_ENABLE         1 // Ethernet streaming. Enables networking plugin.
+-//#define SDCARD_ENABLE           1 // Run gcode programs from SD card. Set to 2 to enable YModem upload.
++#define ETHERNET_ENABLE         1 // Ethernet streaming. Enables networking plugin.
++#define SDCARD_ENABLE           2 // Run gcode programs from SD card. Set to 2 to enable YModem upload.
+ //#define LITTLEFS_ENABLE         1 // Enable flash based storage, automatically enabled if WebUI is enabled. Set to 2 to mount as root.
+ //#define ENCODER_ENABLE          1 // Enable encoder plugin and quadrature encoder interface. Set to to 2 if select input is not required or available.
+ //#define MPG_ENABLE              1 // Enable MPG interface. Requires a serial stream and means to switch between normal and MPG mode.
+                                     // 1: Mode switching is by handshake pin.
+                                     // 2: Mode switching is by the CMD_MPG_MODE_TOGGLE (0x8B) command character.
+-//#define KEYPAD_ENABLE           1 // 1: uses a I2C keypad for input.
++#define KEYPAD_ENABLE           2 // 2: uses a serial stream for input (RP2040 UI keycode link).
+                                     // 2: uses a serial stream for input. If MPG_ENABLE is set > 0 the serial stream is shared with the MPG.
+-//#define DISPLAY_ENABLE          9 // Set to 9 for I2C display protocol, 17 for I2C LED protocol.
++#define KEYPAD_STREAM           1 // MUST be 1. With USB_SERIAL_CDC the default would be 0 (the USB port)
++                                    // and the keypad would listen to a port nobody uses: this machine's console
++                                    // is Ethernet. Stream 1 is SERIAL1_PORT = LPUART6 = pins 0/1 = "Ser1" JP13.
++#define DISPLAY_ENABLE          250 // 250 = local/custom id: plugin_t41_display, I2C status link to the RP2040 UI.
++                                    // Do not use 9, 17 or 33 (core I2C display protocols / OLED plugin).
+ //#define MACROS_ENABLE           1 // Macros plugin. For macros that can be triggered by keypad plugin or auxiliary inputs.
+                                     // Set to 1 for aux input triggers, 2 for keypad triggers or 3 for both.
+ //#define N_MACROS                1 // Number of macros to enable, max 8. If commented out default is 4 when triggered by aux inputs, 8 otherwise.
+@@ -111,7 +115,7 @@
+ //#define EVENTOUT_ENABLE         1 // Enable binding events (triggers) to control auxiliary outputs.
+ //#define ESP_AT_ENABLE           1 // Enable support for Telnet communication via UART connected ESP32 running ESP-AT.
+ //#define FEED_OVERRIDE_ENABLE    1 // Enable M200 feed override control.
+-//#define HOMING_PULLOFF_ENABLE   1 // Enable per axis homing pulloff distance settings.
++#define HOMING_PULLOFF_ENABLE   1 // Enable per axis homing pulloff distance settings.
+ //#define TOOLTABLE_ENABLE        1 // Enable file based tool table.
+ 
+ // --- IO expanders: ---
+@@ -132,7 +136,7 @@
+ //#define PROBE2_ENABLE           1 // Enable second regular probe input, depending on the board the input assigned may be predefined.
+ //#define TOOLSETTER_ENABLE       1 // Enable toolsetter input, depending on the board the input assigned may be predefined.
+ //#define SAFETY_DOOR_ENABLE      1
+-//#define MOTOR_FAULT_ENABLE      1
++#define MOTOR_FAULT_ENABLE      1 // Global motor fault input (ST0, pin 36) -> Alarm 17.
+ //#define MOTOR_WARNING_ENABLE    1
+ //#define PROBE_DISCONNECT_ENABLE 1
+ //#define STOP_DISABLE_ENABLE     1
+@@ -155,9 +159,20 @@
+ //#define Z_GANGED_LIM_MAX     1
+ //
+ 
++// --- RP2040 UI coprocessor links ---
++// Keycodes arrive on serial stream 1 (KEYPAD_STREAM above), and stream 1 is SERIAL1_PORT.
++// 6 = LPUART6 = Teensy pins 0/1 = the T41U5XBB "Ser1" header JP13. The board map only
++// defines SERIAL1_PORT 1 when it is not already defined, so this wins.
++#define SERIAL1_PORT            6
++// uart.c refuses SERIAL1_PORT == SERIAL_PORT at compile time ("Conflicting use of UART
++// peripherals!") and SERIAL_PORT defaults to 6, so move the primary UART to LPUART5.
++// The console is Ethernet on this machine; with USB_SERIAL_CDC 2 the USB stream is never claimed and its pins
++// (34/35) are not configured - they are only listed by $pins.
++#define SERIAL_PORT             5
++
+ #if ETHERNET_ENABLE || WEBUI_ENABLE
+-//#define TELNET_ENABLE        1 // Telnet daemon - requires Ethernet streaming enabled.
+-//#define WEBSOCKET_ENABLE     1 // Websocket daemon - requires Ethernet streaming enabled.
++#define TELNET_ENABLE        1 // Telnet daemon - requires Ethernet streaming enabled.
++#define WEBSOCKET_ENABLE     1 // Websocket daemon - requires Ethernet streaming enabled.
+ //#define MDNS_ENABLE          1 // mDNS daemon.
+ //#define SSDP_ENABLE          1 // SSDP daemon - requires HTTP enabled.
+ //#define MQTT_ENABLE          1 // MQTT client API, only enable if needed by plugin code.
+@@ -168,7 +183,7 @@
+ #endif
+ // The following symbols have the default values as shown, uncomment and change as needed.
+ //#define NETWORK_HOSTNAME        "grblHAL"
+-//#define NETWORK_IPMODE          1 // 0 = static, 1 = DHCP, 2 = AutoIP
++#define NETWORK_IPMODE          0 // 0 = static, 1 = DHCP, 2 = AutoIP
+ //#define NETWORK_IP              "192.168.5.1"
+ //#define NETWORK_GATEWAY         "192.168.5.1"
+ //#define NETWORK_MASK            "255.255.255.0"

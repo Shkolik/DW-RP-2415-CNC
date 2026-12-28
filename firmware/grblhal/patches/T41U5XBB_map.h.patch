@@ -1,0 +1,14 @@
+diff --git a/src/boards/T41U5XBB_map.h b/src/boards/T41U5XBB_map.h
+index d172420..e369e9e 100644
+--- a/src/boards/T41U5XBB_map.h
++++ b/src/boards/T41U5XBB_map.h
+@@ -177,7 +177,9 @@
+ #elif RGB_LED_ENABLE
+ #define NEOPIXEL_UART_PIN	(24u)
+ #else
++#ifndef SERIAL1_PORT
+ #define SERIAL1_PORT		1
+ #define UART1_RX    		(25u) // Not used, for info only
+ #define UART1_TX    		(24u) // Not used, for info only
++#endif // SERIAL1_PORT
+ #endif

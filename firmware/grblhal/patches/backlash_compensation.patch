@@ -1,0 +1,12 @@
+diff --git a/src/grbl/config.h b/src/grbl/config.h
+--- a/src/grbl/config.h
++++ b/src/grbl/config.h
+@@ -543,7 +543,7 @@
+ #endif
+ 
+ #if !defined ENABLE_BACKLASH_COMPENSATION || defined __DOXYGEN__
+-#define ENABLE_BACKLASH_COMPENSATION Off
++#define ENABLE_BACKLASH_COMPENSATION On // RP-2415 optional build: native $160-$162 compensation; experimental, see docs/servo-and-backlash.md.
+ #endif
+ 
+ #if COMPATIBILITY_LEVEL == 0 || defined __DOXYGEN__

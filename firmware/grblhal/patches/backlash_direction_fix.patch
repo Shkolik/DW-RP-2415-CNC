@@ -1,0 +1,82 @@
+diff --git a/src/grbl/stepper.c b/src/grbl/stepper.c
+--- a/src/grbl/stepper.c
++++ b/src/grbl/stepper.c
+@@ -80,6 +80,10 @@
+ 
+ // Stepper ISR data struct. Contains the running data for the main stepper ISR.
+ static stepper_t st = {};
++
++#if ENABLE_BACKLASH_COMPENSATION
++static volatile uint16_t last_step_dir = 0; // low byte: last direction bits, high byte: valid bits
++#endif
+ 
+ // Used for blocking new segments being added to the seqment buffer until deceleration starts
+ // when fast stop is called for. TODO: it is likely that this flag can be removed - more testing required.
+@@ -721,6 +725,18 @@
+     if(sys.flags.is_homing)
+         st.step_out.bits &= sys.homing_axis_lock.bits;
+ 
++#if ENABLE_BACKLASH_COMPENSATION
++    if(st.step_out.bits) {
++        uint16_t last = last_step_dir;
++        uint8_t dir = (uint8_t)(last & 0xFF);
++        uint8_t valid = (uint8_t)(last >> 8);
++        uint8_t step = st.step_out.mask;
++        dir = (uint8_t)((dir & (uint8_t)~step) | (st.dir_out.mask & step));
++        valid |= step;
++        last_step_dir = (uint16_t)dir | ((uint16_t)valid << 8);
++    }
++#endif
++
+     if(st.step_count == 0 || --st.step_count == 0) {
+         // Segment is complete. Advance segment tail pointer.
+         segment_buffer.tail = segment_buffer.tail->next;
+@@ -1488,6 +1504,16 @@
+                 : -1);
+ }
+ 
++#if ENABLE_BACKLASH_COMPENSATION
++void st_get_last_dir (axes_signals_t *dir, axes_signals_t *valid)
++{
++    uint16_t last = last_step_dir;
++
++    dir->mask = (uint8_t)(last & 0xFF);
++    valid->mask = (uint8_t)(last >> 8);
++}
++#endif
++
+ // Called by driver setup function to get initial enable signals state
+ // TODO: returns all disabled for now, should return enabled according to configuration if
+ //       not using Trinamic drivers since Trinamic drivers are init'ed after driver setup?
+diff --git a/src/grbl/stepper.h b/src/grbl/stepper.h
+--- a/src/grbl/stepper.h
++++ b/src/grbl/stepper.h
+@@ -162,5 +162,8 @@
+ offset_id_t st_get_offset_id (void);
+ axes_signals_t st_get_enable_out (void);
+ motion_mode_t st_get_motion_mode (void);
++#if ENABLE_BACKLASH_COMPENSATION
++void st_get_last_dir (axes_signals_t *dir, axes_signals_t *valid);
++#endif
+ 
+ #endif
+diff --git a/src/grbl/motion_control.c b/src/grbl/motion_control.c
+--- a/src/grbl/motion_control.c
++++ b/src/grbl/motion_control.c
+@@ -69,8 +69,16 @@
+ 
+ void mc_sync_backlash_position (void)
+ {
++    axes_signals_t last_dir = {0}, valid = {0}, resync;
++
+     // Update target_prev
+     system_convert_array_steps_to_mpos(target_prev.values, sys.position);
++
++    // A reset can drop a planned reversal and its compensation move before either is executed.
++    // Resync the planned direction state to the direction the stepper ISR last actually moved.
++    st_get_last_dir(&last_dir, &valid);
++    resync.mask = backlash_enabled.mask & valid.mask;
++    dir_negative.mask = (dir_negative.mask & (uint8_t)~resync.mask) | (last_dir.mask & resync.mask);
+ }
+ 
+ #endif
